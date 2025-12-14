@@ -1,0 +1,7 @@
+.terraform/
+*.tfvars
+*.hcl
+*.zip
+*.tfstate*
+venv/
+downloads/

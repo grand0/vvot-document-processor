@@ -1,0 +1,81 @@
+openapi: 3.0.0
+info:
+  title: Document Processing API
+  version: 1.0.0
+  description: API for asynchronous document processing and management
+
+x-yc-apigateway:
+  variables:
+    folder_id:
+      default: ""
+    service_account_id:
+      default: ""
+    queue_url:
+      default: ""
+    database_url:
+      default: ""
+    table_name:
+      default: ""
+    bucket:
+      default: ""
+
+paths:
+  /upload:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - url
+              properties:
+                name:
+                  type: string
+                  description: Name of the document
+                url:
+                  type: string
+                  description: URL where the document can be downloaded from
+      responses:
+        '202':
+          description: Accepted
+      x-yc-apigateway-integration:
+        type: cloud_ymq
+        action: SendMessage
+        queue_url: ${var.queue_url}
+        folder_id: ${var.folder_id}
+        service_account_id: ${var.service_account_id}
+        
+  /documents:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_ydb
+        action: Scan
+        database: ${var.database_url}
+        service_account_id: ${var.service_account_id}
+        table_name: ${var.table_name}
+  
+  /document/{key}:
+    get:
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: Unique document key
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${var.bucket}
+        object: "{key}"
+        service_account_id: ${var.service_account_id}
